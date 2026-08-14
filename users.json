@@ -1,0 +1,12 @@
+[
+   
+    {
+        "id": 1,
+        "name": "Michael Brown",
+        "email": "m.brown@example.com",
+        "role": "Viewer",
+        "status": "Inactive",
+        "lastActive": "3 days ago",
+        "avatar": "https://ui-avatars.com/api/?name=Michael+Brown&background=F44336&color=fff"
+    }
+]
