@@ -31,15 +31,21 @@ let editingUserId = null;
 const SUPABASE_URL = 'https://ttbqidwodtxhbcatgafg.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_secret_-KTH40ijVoIKywjiGI8kYg_19z_ei7x';
 
-const supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+let supabase = null;
+try {
+    supabase = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_ANON_KEY) : null;
+} catch (e) {
+    console.error('Supabase initialization failed. Check your API key format.', e);
+}
 
 // Initialize app
 async function init() {
+    setupEventListeners();
+    
     if (!supabase || SUPABASE_URL === 'YOUR_SUPABASE_URL') {
-        console.warn('Supabase not configured. Using empty state.');
+        console.warn('Supabase not configured or failed to initialize.');
         renderUsers(users);
         updateStats();
-        setupEventListeners();
         return;
     }
     
@@ -61,7 +67,6 @@ async function init() {
     
     renderUsers(users);
     updateStats();
-    setupEventListeners();
 }
 
 // Render users to table
@@ -208,7 +213,10 @@ async function handleFormSubmit(e) {
                 const { error } = await supabase.from('users').update({ name, email, role, status }).eq('id', editingUserId);
                 if (error) {
                     console.error('Error updating user:', error);
-                    showToast('Database error', 'error');
+                    showToast(`Database Error: ${error.message}`, 'error');
+                    // Revert
+                    init();
+                    return;
                 }
             }
             showToast('User updated successfully', 'success');
@@ -233,7 +241,10 @@ async function handleFormSubmit(e) {
             const { error } = await supabase.from('users').insert([newUser]);
             if (error) {
                 console.error('Error inserting user:', error);
-                showToast('Database error', 'error');
+                // Revert
+                users.shift();
+                showToast(`Database Error: ${error.message}`, 'error');
+                return;
             }
         }
         showToast('User added successfully', 'success');
@@ -263,7 +274,9 @@ window.deleteUser = async function(id) {
             const { error } = await supabase.from('users').delete().eq('id', id);
             if (error) {
                 console.error('Error deleting user:', error);
-                showToast('Database error', 'error');
+                showToast(`Database Error: ${error.message}`, 'error');
+                init(); // Re-fetch
+                return;
             }
         }
         
